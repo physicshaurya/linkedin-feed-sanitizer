@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="ui.css" />
+    <title>Feed Sanitizer</title>
+  </head>
+  <body class="popup">
+    <header class="popup-head">
+      <h1>🧹 Feed Sanitizer</h1>
+      <label class="switch">
+        <input type="checkbox" id="enabled" />
+        <span class="slider"></span>
+      </label>
+    </header>
+
+    <section class="stats" id="stats">
+      <div class="stat"><span class="stat-num" id="stat-hidden">0</span><span class="stat-label">cleaned</span></div>
+      <div class="stat"><span class="stat-num" id="stat-kept">0</span><span class="stat-label">kept</span></div>
+    </section>
+
+    <section class="toggles">
+      <label class="row"><input type="checkbox" id="hidePromoted" /> Hide promoted / sponsored</label>
+      <label class="row"><input type="checkbox" id="hideSuggested" /> Hide suggested / recommended</label>
+      <label class="row"><input type="checkbox" id="hidePolls" /> Hide polls</label>
+      <label class="row"><input type="checkbox" id="hideAiSlop" /> Hide AI-slop / broetry</label>
+    </section>
+
+    <section class="mode-row">
+      <span>When filtering:</span>
+      <select id="mode">
+        <option value="hide">Hide completely</option>
+        <option value="collapse">Collapse (show bar)</option>
+      </select>
+    </section>
+
+    <section class="quick">
+      <label for="quick-mute">Quick-mute a word</label>
+      <div class="inline">
+        <input type="text" id="quick-mute" placeholder="e.g. hustle" />
+        <button id="add-mute" type="button">Add</button>
+      </div>
+    </section>
+
+    <footer>
+      <button id="open-options" class="link" type="button">Advanced settings →</button>
+    </footer>
+
+    <script src="rules.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,74 @@
+/*
+ * rules.js — default configuration + shared constants.
+ *
+ * Loaded as a plain script in the content-script context (declares globals on
+ * `window`) and also `require()`-able in Node for unit tests (see the
+ * module.exports shim at the bottom). Keep this file dependency-free.
+ */
+
+const DEFAULT_SETTINGS = {
+  enabled: true,
+
+  // Keyword muting: posts whose text contains any of these (case-insensitive,
+  // word-boundary) are hidden.
+  muteKeywords: [
+    'hustle',
+    'grind',
+    'synergy',
+    '10x',
+    'rise and grind',
+    'agree?',
+    'thoughts?',
+    'who else',
+    'comment below',
+    'repost this',
+  ],
+
+  // Whitelist: if non-empty, a post matching a whitelist term is ALWAYS kept,
+  // even if it also matches a mute rule. Lets the user protect topics they care
+  // about (e.g. "system design", "hiring", "kubernetes").
+  whitelistKeywords: [],
+
+  // Format-based blocking toggles.
+  hidePromoted: true, // sponsored / "Promoted" posts
+  hideSuggested: true, // "Suggested" / "Recommended for you" / followed-by-network
+  hidePolls: true, // posts containing a poll widget
+  hideAiSlop: true, // suspected AI "broetry" — see sanitizer heuristics
+
+  // AI-slop sensitivity. A post is flagged when its broetry score >= threshold.
+  aiSlopThreshold: 4,
+
+  // Behaviour
+  mode: 'hide', // 'hide' = remove from layout, 'collapse' = show a thin placeholder
+  showBadges: true, // annotate why a post was acted on (useful while tuning)
+};
+
+// Phrases that strongly signal low-effort engagement-bait / AI broetry.
+const BROETRY_PHRASES = [
+  'agree?',
+  'thoughts?',
+  "here's why",
+  'let that sink in',
+  'read that again',
+  'i was today years old',
+  'unpopular opinion',
+  'hot take',
+  'the result?',
+  'the lesson?',
+  'plot twist',
+  'and guess what',
+  "here's the thing",
+  'normalize ',
+  'this is your sign',
+  'who else',
+  'drop a',
+  'comment below',
+  'tag someone',
+];
+
+// Emoji-bullet characters frequently used to format broetry lists.
+const BULLET_EMOJI = ['👇', '🚀', '🔥', '✅', '💡', '🙌', '👏', '💯', '⬇️', '➡️', '✨'];
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { DEFAULT_SETTINGS, BROETRY_PHRASES, BULLET_EMOJI };
+}

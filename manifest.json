@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Feed Sanitizer for LinkedIn",
+  "version": "0.1.0",
+  "description": "Clean up your LinkedIn feed: mute keywords, hide promoted/suggested posts, collapse AI-slop \"broetry\", and prioritise topics you actually care about. Local-only, no data leaves your browser.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": ["storage"],
+  "host_permissions": ["https://www.linkedin.com/*"],
+  "action": {
+    "default_popup": "src/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "options_page": "src/options.html",
+  "content_scripts": [
+    {
+      "matches": ["https://www.linkedin.com/*"],
+      "js": ["src/rules.js", "src/sanitizer.js", "src/content.js"],
+      "css": ["src/content.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

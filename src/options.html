@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="ui.css" />
+    <title>Feed Sanitizer — Settings</title>
+  </head>
+  <body class="options">
+    <main>
+      <h1>🧹 Feed Sanitizer — Settings</h1>
+      <p class="muted">Everything is stored locally in your browser. No data ever leaves your machine.</p>
+
+      <section class="card">
+        <h2>Mute keywords</h2>
+        <p class="muted">Posts containing any of these words/phrases are filtered (one per line).</p>
+        <textarea id="muteKeywords" rows="8" placeholder="hustle&#10;synergy&#10;10x"></textarea>
+      </section>
+
+      <section class="card">
+        <h2>Whitelist (always keep)</h2>
+        <p class="muted">A post matching any of these is always shown, even if it matches a mute rule.</p>
+        <textarea id="whitelistKeywords" rows="6" placeholder="system design&#10;hiring&#10;kubernetes"></textarea>
+      </section>
+
+      <section class="card">
+        <h2>Format filters</h2>
+        <label class="row"><input type="checkbox" id="hidePromoted" /> Hide promoted / sponsored posts</label>
+        <label class="row"><input type="checkbox" id="hideSuggested" /> Hide suggested / recommended posts</label>
+        <label class="row"><input type="checkbox" id="hidePolls" /> Hide polls</label>
+        <label class="row"><input type="checkbox" id="hideAiSlop" /> Hide suspected AI-slop / broetry</label>
+        <label class="row"><input type="checkbox" id="showBadges" /> Show "why filtered" badges</label>
+      </section>
+
+      <section class="card">
+        <h2>AI-slop sensitivity</h2>
+        <p class="muted">Lower = more aggressive. A post is filtered when its broetry score reaches this value.</p>
+        <input type="range" id="aiSlopThreshold" min="2" max="8" step="1" />
+        <span id="aiSlopThresholdVal" class="badge"></span>
+      </section>
+
+      <section class="card">
+        <h2>Filtering behaviour</h2>
+        <select id="mode">
+          <option value="hide">Hide completely</option>
+          <option value="collapse">Collapse (show a "Show anyway" bar)</option>
+        </select>
+      </section>
+
+      <div class="actions">
+        <button id="save" class="primary" type="button">Save</button>
+        <button id="reset" type="button">Reset to defaults</button>
+        <span id="saved-msg" class="saved-msg"></span>
+      </div>
+    </main>
+
+    <script src="rules.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>
