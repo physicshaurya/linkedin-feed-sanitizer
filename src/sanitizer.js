@@ -85,6 +85,17 @@
         score += 1;
         details.push('long broetry-style list');
       }
+      // Extreme one-line-per-thought walls are the defining broetry shape. Real
+      // technical/discussion posts almost never exceed ~12 lines; genuine
+      // broetry routinely hits 30-40. Score these graduated tiers.
+      if (lines.length >= 15 && shortRatio >= 0.55) {
+        score += 1;
+        details.push('very long one-line wall (' + lines.length + ' lines)');
+      }
+      if (lines.length >= 25 && shortRatio >= 0.55) {
+        score += 1;
+        details.push('extreme broetry length');
+      }
     }
 
     // Emoji bullets at the start of lines.
