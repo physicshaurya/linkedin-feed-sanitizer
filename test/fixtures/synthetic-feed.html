@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Synthetic LinkedIn feed</title>
+  </head>
+  <body>
+    <!-- Mimics LinkedIn's structure: a mainFeed container whose direct children
+         are post cards, each anchored by the stable "Open control menu for post
+         by {Author}" aria-label, exactly like the real (hashed) DOM. -->
+    <main role="main">
+      <div data-testid="mainFeed">
+        <!-- 1. CLEAN technical post -> keep -->
+        <div class="post" id="post-clean">
+          <button aria-label="Open control menu for post by Jane Engineer">⋯</button>
+          <div data-testid="expandable-text-box">
+            We rewrote our scheduler in Rust and cut tail latency by 38%. Full
+            benchmark methodology and flamegraphs are in the linked write-up.
+          </div>
+        </div>
+
+        <!-- 2. PROMOTED -> hide -->
+        <div class="post" id="post-promoted">
+          <button aria-label="Open control menu for post by AcmeCloud">⋯</button>
+          <span class="actor-sub">Promoted</span>
+          <div data-testid="expandable-text-box">
+            Scale your infra effortlessly with AcmeCloud. Start free today.
+          </div>
+        </div>
+
+        <!-- 3. KEYWORD (hustle) -> hide -->
+        <div class="post" id="post-keyword">
+          <button aria-label="Open control menu for post by Guru Bro">⋯</button>
+          <div data-testid="expandable-text-box">
+            Rise and grind! Time to hustle harder than everyone else. No excuses.
+          </div>
+        </div>
+
+        <!-- 4. BROETRY / AI-slop -> hide (note real line breaks via <br>) -->
+        <div class="post" id="post-broetry">
+          <button aria-label="Open control menu for post by Thought Leader">⋯</button>
+          <div data-testid="expandable-text-box">
+            I got rejected 47 times.<br />It broke me.<br />But here's what I
+            learned.<br />🚀 Persistence.<br />🔥 Focus.<br />💯 Belief.<br />Read
+            that again.<br />Unpopular opinion: most people quit too early.
+          </div>
+        </div>
+
+        <!-- 5. POLL -> hide -->
+        <div class="post" id="post-poll">
+          <button aria-label="Open control menu for post by Pollster Inc">⋯</button>
+          <div data-testid="expandable-text-box">
+            What's your favourite stack? Cast your vote in this poll. 1,204 votes
+          </div>
+          <div aria-label="poll options"></div>
+        </div>
+
+        <!-- 6. KEYWORD but WHITELISTED ("system design") -> keep -->
+        <div class="post" id="post-whitelist">
+          <button aria-label="Open control menu for post by Honest Senior Dev">⋯</button>
+          <div data-testid="expandable-text-box">
+            Forget the hustle nonsense — here's a genuine deep dive on system
+            design for rate limiters, with trade-offs and failure modes.
+          </div>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "name": "linkedin-feed-sanitizer",
+  "version": "1.0.0",
+  "description": "A local, privacy-first Chrome extension (Manifest V3) that cleans up the LinkedIn feed so you can read the signal instead of the noise.",
+  "main": "index.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "test": "npm run test:unit && npm run test:e2e",
+    "test:unit": "node --test test/engine.test.mjs",
+    "test:e2e": "playwright test --config=playwright.config.mjs"
+  },
+  "keywords": ["linkedin", "chrome-extension", "feed", "content-filter", "manifest-v3"],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "linkedom": "^0.18.12"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.61.1"
+  }
+}

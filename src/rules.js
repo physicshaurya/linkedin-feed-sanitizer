@@ -69,6 +69,13 @@ const BROETRY_PHRASES = [
 // Emoji-bullet characters frequently used to format broetry lists.
 const BULLET_EMOJI = ['👇', '🚀', '🔥', '✅', '💡', '🙌', '👏', '💯', '⬇️', '➡️', '✨'];
 
+// Expose as globals for the content-script / page context...
+if (typeof window !== 'undefined') {
+  window.DEFAULT_SETTINGS = DEFAULT_SETTINGS;
+  window.BROETRY_PHRASES = BROETRY_PHRASES;
+  window.BULLET_EMOJI = BULLET_EMOJI;
+}
+// ...and as a CommonJS module for Node unit tests.
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { DEFAULT_SETTINGS, BROETRY_PHRASES, BULLET_EMOJI };
 }

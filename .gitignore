@@ -4,3 +4,7 @@ test-results/
 playwright-report/
 .DS_Store
 *.log
+
+# large captured real feed fixtures (regenerate locally)
+test/fixtures/real-feed.html
+test/fixtures/real-feed-body.html
