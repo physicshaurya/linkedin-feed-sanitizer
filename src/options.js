@@ -14,7 +14,9 @@
   function render() {
     $('muteKeywords').value = arrToLines(settings.muteKeywords);
     $('whitelistKeywords').value = arrToLines(settings.whitelistKeywords);
+    $('muteAuthors').value = arrToLines(settings.muteAuthors);
     $('hidePromoted').checked = !!settings.hidePromoted;
+    $('hideSocialActivity').checked = !!settings.hideSocialActivity;
     $('hideSuggested').checked = !!settings.hideSuggested;
     $('hidePolls').checked = !!settings.hidePolls;
     $('hideAiSlop').checked = !!settings.hideAiSlop;
@@ -27,7 +29,9 @@
   function collect() {
     settings.muteKeywords = linesToArr($('muteKeywords').value);
     settings.whitelistKeywords = linesToArr($('whitelistKeywords').value);
+    settings.muteAuthors = linesToArr($('muteAuthors').value);
     settings.hidePromoted = $('hidePromoted').checked;
+    settings.hideSocialActivity = $('hideSocialActivity').checked;
     settings.hideSuggested = $('hideSuggested').checked;
     settings.hidePolls = $('hidePolls').checked;
     settings.hideAiSlop = $('hideAiSlop').checked;

@@ -6,6 +6,7 @@
   const els = {
     enabled: document.getElementById('enabled'),
     hidePromoted: document.getElementById('hidePromoted'),
+    hideSocialActivity: document.getElementById('hideSocialActivity'),
     hideSuggested: document.getElementById('hideSuggested'),
     hidePolls: document.getElementById('hidePolls'),
     hideAiSlop: document.getElementById('hideAiSlop'),
@@ -20,6 +21,7 @@
   function render() {
     els.enabled.checked = !!settings.enabled;
     els.hidePromoted.checked = !!settings.hidePromoted;
+    els.hideSocialActivity.checked = !!settings.hideSocialActivity;
     els.hideSuggested.checked = !!settings.hideSuggested;
     els.hidePolls.checked = !!settings.hidePolls;
     els.hideAiSlop.checked = !!settings.hideAiSlop;
@@ -39,6 +41,7 @@
 
   bindToggle(els.enabled, 'enabled');
   bindToggle(els.hidePromoted, 'hidePromoted');
+  bindToggle(els.hideSocialActivity, 'hideSocialActivity');
   bindToggle(els.hideSuggested, 'hideSuggested');
   bindToggle(els.hidePolls, 'hidePolls');
   bindToggle(els.hideAiSlop, 'hideAiSlop');
@@ -62,7 +65,8 @@
 
   els.openOptions.addEventListener('click', () => chrome.runtime.openOptionsPage());
 
-  // Live stats from the active tab's content script.
+  // Live stats + transparent review log from the active tab's content script.
+  let lastLog = [];
   function refreshStats() {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       if (!tabs[0]) return;
@@ -70,9 +74,40 @@
         if (chrome.runtime.lastError || !res) return;
         els.statHidden.textContent = res.stats.hidden || 0;
         els.statKept.textContent = res.stats.kept || 0;
+        lastLog = res.reviewLog || [];
+        renderLog();
       });
     });
   }
+
+  const logEl = document.getElementById('review-log');
+  const toggleLog = document.getElementById('toggle-log');
+  function renderLog() {
+    logEl.innerHTML = '';
+    if (!lastLog.length) {
+      const li = document.createElement('li');
+      li.className = 'review-empty';
+      li.textContent = 'Nothing hidden on this page yet.';
+      logEl.appendChild(li);
+      return;
+    }
+    for (const e of lastLog.slice(0, 50)) {
+      const li = document.createElement('li');
+      const who = document.createElement('strong');
+      who.textContent = e.author;
+      const why = document.createElement('span');
+      why.className = 'review-why';
+      why.textContent = ' — ' + e.reason;
+      li.appendChild(who);
+      li.appendChild(why);
+      logEl.appendChild(li);
+    }
+  }
+  toggleLog.addEventListener('click', () => {
+    const showing = logEl.hidden;
+    logEl.hidden = !showing;
+    toggleLog.textContent = showing ? 'Hide what was hidden ▴' : 'Show what was hidden ▾';
+  });
 
   chrome.storage.local.get('settings', (res) => {
     if (res && res.settings) settings = Object.assign({}, DEFAULTS, res.settings);

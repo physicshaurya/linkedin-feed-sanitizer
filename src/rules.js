@@ -29,8 +29,16 @@ const DEFAULT_SETTINGS = {
   // about (e.g. "system design", "hiring", "kubernetes").
   whitelistKeywords: [],
 
+  // Muted authors / companies. Posts authored by any of these names are hidden
+  // regardless of content. Populated via the "Mute this poster" feed button.
+  muteAuthors: [],
+
   // Format-based blocking toggles.
   hidePromoted: true, // sponsored / "Promoted" posts
+  // Opt-in (default OFF): on feeds that are ~100% algorithmic injection this can
+  // hide everything, which reads as "broken". Let users enable it deliberately;
+  // the review log then shows exactly what/why so it never feels like a black box.
+  hideSocialActivity: false, // "X likes/commented", "N connections follow this Page"
   hideSuggested: true, // "Suggested" / "Recommended for you" / followed-by-network
   hidePolls: true, // posts containing a poll widget
   hideAiSlop: true, // suspected AI "broetry" — see sanitizer heuristics

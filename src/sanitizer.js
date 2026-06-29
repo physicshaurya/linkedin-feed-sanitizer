@@ -128,9 +128,41 @@
     return { score, details };
   }
 
+  // Match an author/company name against a mute list (case-insensitive, exact
+  // or substring — "Acme" mutes "Acme Corp"). Returns the first matching entry.
+  function matchedAuthor(author, list) {
+    if (!author || !list || !list.length) return null;
+    const a = normalize(author);
+    for (const entry of list) {
+      const e = normalize((entry || '').trim());
+      if (e && (a === e || a.includes(e))) return entry;
+    }
+    return null;
+  }
+
+  // Classify the small "social context" header LinkedIn injects above a post —
+  // e.g. "Chandan finds this funny", "Subham likes this", "Kriti commented",
+  // "…and 133 other connections follow this Page". These are the posts a user
+  // never asked to see; they appear only because of a connection's activity.
+  // Returns a short reason string, or null if the post is a first-party post.
+  function classifySocialActivity(header) {
+    const h = normalize(header);
+    if (!h) return null;
+    // "N connections follow this Page" / "follows this page" -> page-follow bait
+    if (/\bfollows? this page\b/.test(h)) return 'connection follows this Page';
+    // reaction injections
+    if (/\b(likes?|loves?|celebrates?|finds? this (funny|insightful|inspiring))\s+this\b/.test(h))
+      return 'surfaced via a connection’s reaction';
+    if (/\bfinds? this\b/.test(h)) return 'surfaced via a connection’s reaction';
+    // comment injections
+    if (/\bcommented\b/.test(h)) return 'surfaced because a connection commented';
+    if (/\breposted\b/.test(h)) return 'surfaced via a repost';
+    return null;
+  }
+
   // ---------------------------------------------------------------------------
   // Core evaluation — PURE. Operates on a plain post object:
-  //   { author, text, isPromoted, isSuggested, hasPoll }
+  //   { author, text, isPromoted, isSuggested, hasPoll, socialHeader }
   // ---------------------------------------------------------------------------
   function evaluatePost(post, settings) {
     const s = settings || {};
@@ -144,22 +176,43 @@
       return { action: 'keep', reason: 'whitelisted: ' + wl.join(', '), whitelist: wl };
     }
 
-    // 2. Promoted / sponsored.
+    // 2. Muted author / company — highest-priority block after whitelist.
+    if (s.muteAuthors && s.muteAuthors.length) {
+      const ma = matchedAuthor(post.author, s.muteAuthors);
+      if (ma) {
+        return {
+          action: s.mode || 'hide',
+          reason: 'muted poster: ' + ma,
+          category: 'author',
+          author: ma,
+        };
+      }
+    }
+
+    // 3. Promoted / sponsored.
     if (s.hidePromoted && post.isPromoted) {
       return { action: s.mode || 'hide', reason: 'promoted', category: 'promoted' };
     }
 
-    // 3. Suggested / recommended.
+    // 4. Social-activity injections ("X likes this", "follows this Page", …).
+    if (s.hideSocialActivity) {
+      const sa = classifySocialActivity(post.socialHeader);
+      if (sa) {
+        return { action: s.mode || 'hide', reason: sa, category: 'social-activity' };
+      }
+    }
+
+    // 5. Suggested / recommended.
     if (s.hideSuggested && post.isSuggested) {
       return { action: s.mode || 'hide', reason: 'suggested', category: 'suggested' };
     }
 
-    // 4. Polls.
+    // 6. Polls.
     if (s.hidePolls && post.hasPoll) {
       return { action: s.mode || 'hide', reason: 'poll', category: 'poll' };
     }
 
-    // 5. Keyword mute.
+    // 7. Keyword mute.
     const mk = matchedKeywords(text, s.muteKeywords);
     if (mk.length) {
       return {
@@ -187,7 +240,14 @@
     return { action: 'keep', reason: 'clean' };
   }
 
-  const api = { evaluatePost, broetryScore, containsKeyword, matchedKeywords };
+  const api = {
+    evaluatePost,
+    broetryScore,
+    containsKeyword,
+    matchedKeywords,
+    matchedAuthor,
+    classifySocialActivity,
+  };
 
   // Export for both worlds.
   if (typeof module !== 'undefined' && module.exports) {

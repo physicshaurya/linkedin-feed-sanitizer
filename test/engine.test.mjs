@@ -8,7 +8,8 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 
 const { DEFAULT_SETTINGS } = require('../src/rules.js');
-const { evaluatePost, broetryScore } = require('../src/sanitizer.js');
+const { evaluatePost, broetryScore, classifySocialActivity, matchedAuthor } =
+  require('../src/sanitizer.js');
 
 const S = (over = {}) => Object.assign({}, DEFAULT_SETTINGS, over);
 
@@ -72,6 +73,53 @@ test('does not flag a normal multi-line post as slop', () => {
     'Repo and benchmarks in the comments.',
   ].join('\n');
   const d = evaluatePost({ author: 'A', text: normal }, S());
+  assert.equal(d.action, 'keep');
+});
+
+// --- Work stream #1: social-activity filtering ---
+test('classifies social-activity headers from the real feed', () => {
+  assert.ok(classifySocialActivity('Chandan Agrawal finds this funny'));
+  assert.ok(classifySocialActivity('Subham Kumar likes this'));
+  assert.ok(classifySocialActivity('Kriti Jaiswal commented'));
+  assert.ok(
+    classifySocialActivity('Ayushi and 133 other connections follow this Page')
+  );
+  // A first-party post (no injected social context) must NOT be flagged.
+  assert.equal(classifySocialActivity(''), null);
+  assert.equal(classifySocialActivity('• 2nd'), null);
+});
+
+test('hides a post surfaced only via a connection reaction (when opted in)', () => {
+  // hideSocialActivity is opt-in (default off) so it never silently empties a
+  // feed; the test enables it explicitly.
+  const d = evaluatePost(
+    { author: 'Some Influencer', text: 'A normal post', socialHeader: 'Bob likes this' },
+    S({ hideSocialActivity: true })
+  );
+  assert.equal(d.category, 'social-activity');
+});
+
+test('does NOT hide a clean first-party post (no social header)', () => {
+  const d = evaluatePost(
+    { author: 'A', text: 'A grounded technical update.', socialHeader: '' },
+    S()
+  );
+  assert.equal(d.action, 'keep');
+});
+
+// --- Work stream #2: author muting ---
+test('mutes posts from a muted author (exact + substring)', () => {
+  const d = evaluatePost({ author: 'Guru Bro', text: 'anything' }, S({ muteAuthors: ['Guru Bro'] }));
+  assert.equal(d.category, 'author');
+  assert.equal(matchedAuthor('Acme Corp Pvt Ltd', ['Acme Corp']), 'Acme Corp');
+  assert.equal(matchedAuthor('Unrelated Person', ['Acme Corp']), null);
+});
+
+test('whitelist still beats author mute', () => {
+  const d = evaluatePost(
+    { author: 'Guru Bro', text: 'deep dive on system design' },
+    S({ muteAuthors: ['Guru Bro'], whitelistKeywords: ['system design'] })
+  );
   assert.equal(d.action, 'keep');
 });
 

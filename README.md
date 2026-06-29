@@ -12,8 +12,11 @@ feed so you can read the signal instead of the noise.
 
 - **Keyword muting** — hide posts containing words/phrases you choose (`hustle`, `synergy`, `10x`, …).
 - **Whitelisting** — protect topics you care about (`system design`, `hiring`, …); a whitelisted post is always kept, even if it also matches a mute rule.
+- **Social-activity filtering** *(opt-in)* — hide posts that only appear because a connection *liked / commented on* them, or because *"N connections follow this Page"*. This is the single biggest source of feed noise. Off by default, because on some feeds it can hide almost everything — turn it on deliberately and watch the review log.
+- **Mute any poster in one click** — hover a post and hit **🔇 Mute** to silence that person/company forever. Managed in Settings.
 - **Format blocking** — hide **promoted/sponsored**, **suggested/recommended**, and **poll** posts.
 - **AI-slop detection** — a heuristic "broetry score" (short one-line sentences, emoji bullet lists, bait phrasing, hashtag spam) collapses suspected AI/engagement-bait posts. Sensitivity is adjustable.
+- **Transparent review log** — the popup shows **exactly what was hidden and why**, so the extension is never a silent black box. (This is the #1 complaint about other feed cleaners.)
 - **Hide or collapse** — remove posts entirely, or collapse them into a thin "Show anyway" bar.
 - **Live stats** in the popup; **"why filtered" badges** while tuning.
 

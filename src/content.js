@@ -16,6 +16,10 @@
   let settings = Object.assign({}, DEFAULTS);
   const PROCESSED = 'data-fs-processed';
   const stats = { hidden: 0, kept: 0, byCategory: {} };
+  // Review log (work stream #3): a transparent record of what got hidden and
+  // why, so users can audit + undo rather than distrust a silent black box.
+  const reviewLog = []; // { author, category, reason, ts }
+  const MAX_LOG = 200;
 
   // ---------------------------------------------------------------------------
   // Settings load + live updates
@@ -97,10 +101,25 @@
     return {
       author,
       text,
+      socialHeader: extractSocialHeader(card, author),
       isPromoted: detectPromoted(card),
       isSuggested: detectSuggested(card),
       hasPoll: detectPoll(card),
     };
+  }
+
+  // The social-context header is the small line LinkedIn injects ABOVE the
+  // author ("Chandan finds this funny", "…133 other connections follow this
+  // Page"). It sits between the "Feed post" label and the author name. We grab
+  // the card's leading text up to the author name to isolate it.
+  function extractSocialHeader(card, author) {
+    let head = (card.innerText || card.textContent || '').replace(/\s+/g, ' ').trim();
+    head = head.replace(/^feed post\s*/i, '');
+    if (author) {
+      const idx = head.toLowerCase().indexOf(author.toLowerCase());
+      if (idx > 0) head = head.slice(0, idx);
+    }
+    return head.slice(0, 160).trim();
   }
 
   function extractAuthor(card) {
@@ -167,6 +186,14 @@
     stats.hidden++;
     stats.byCategory[decision.category] = (stats.byCategory[decision.category] || 0) + 1;
 
+    // Record in the transparent review log (newest first, capped).
+    reviewLog.unshift({
+      author: post.author || '(unknown)',
+      category: decision.category,
+      reason: decision.reason,
+    });
+    if (reviewLog.length > MAX_LOG) reviewLog.length = MAX_LOG;
+
     if ((settings.mode || decision.action) === 'collapse') {
       collapseCard(card, post, decision);
     } else {
@@ -231,6 +258,45 @@
       }
       applyDecision(card, post, decision);
       if (decision.action !== 'keep') addBadge(card, decision);
+      else addMuteButton(card, post);
+    }
+  }
+
+  // Work stream #2: a one-click "Mute this poster" control on each kept post.
+  function addMuteButton(card, post) {
+    if (!post.author) return;
+    if (card.querySelector(':scope > .fs-mute-btn')) return;
+    if (getComputedStyle(card).position === 'static') card.style.position = 'relative';
+    const btn = document.createElement('button');
+    btn.className = 'fs-mute-btn';
+    btn.type = 'button';
+    btn.textContent = '🔇 Mute ' + post.author.split(' ')[0];
+    btn.title = 'Hide all future posts from ' + post.author;
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      mutePoster(post.author);
+    });
+    card.appendChild(btn);
+  }
+
+  function mutePoster(author) {
+    if (!author) return;
+    settings.muteAuthors = settings.muteAuthors || [];
+    if (!settings.muteAuthors.some((a) => a.toLowerCase() === author.toLowerCase())) {
+      settings.muteAuthors.push(author);
+    }
+    persistSettings();
+    reprocessAll();
+  }
+
+  function persistSettings() {
+    try {
+      if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+        chrome.storage.local.set({ settings });
+      }
+    } catch (e) {
+      /* test/page context without chrome.* — settings stay in memory */
     }
   }
 
@@ -241,13 +307,14 @@
       card.removeAttribute('data-fs-action');
       card.removeAttribute('data-fs-reason');
       card.classList.remove('fs-hidden', 'fs-collapsed');
-      card.querySelectorAll(':scope > .fs-collapsed-bar, :scope > .fs-badge').forEach((n) =>
-        n.remove()
-      );
+      card
+        .querySelectorAll(':scope > .fs-collapsed-bar, :scope > .fs-badge, :scope > .fs-mute-btn')
+        .forEach((n) => n.remove());
     });
     stats.hidden = 0;
     stats.kept = 0;
     stats.byCategory = {};
+    reviewLog.length = 0;
     processNew();
   }
 
@@ -265,7 +332,14 @@
   if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.onMessage) {
     chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       if (msg && msg.type === 'fs-get-stats') {
-        sendResponse({ stats });
+        sendResponse({ stats, reviewLog });
+      } else if (msg && msg.type === 'fs-unmute-author') {
+        settings.muteAuthors = (settings.muteAuthors || []).filter(
+          (a) => a.toLowerCase() !== (msg.author || '').toLowerCase()
+        );
+        persistSettings();
+        reprocessAll();
+        sendResponse({ ok: true });
       }
       return true;
     });
@@ -294,6 +368,9 @@
     processNew,
     reprocessAll,
     getStats: () => stats,
+    getReviewLog: () => reviewLog,
+    getSettings: () => settings,
+    mutePoster,
     setSettings: (s) => {
       settings = Object.assign({}, DEFAULTS, s);
     },

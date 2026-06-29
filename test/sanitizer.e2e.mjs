@@ -56,6 +56,7 @@ async function setupPage(context, fixture, settings) {
 const DEFAULTS_OVERRIDE = {
   enabled: true,
   hidePromoted: true,
+  hideSocialActivity: false,
   hideSuggested: true,
   hidePolls: true,
   hideAiSlop: true,
@@ -64,6 +65,7 @@ const DEFAULTS_OVERRIDE = {
   showBadges: true,
   muteKeywords: ['hustle', 'grind', 'synergy', '10x'],
   whitelistKeywords: ['system design'],
+  muteAuthors: [],
 };
 
 test('synthetic feed: each category is handled correctly', async () => {
@@ -149,6 +151,58 @@ test('real captured feed: finds posts and filters at least the obvious noise', a
     await page.screenshot({ path: 'test/screenshots/real-feed.png', fullPage: false });
     // eslint-disable-next-line no-console
     console.log('REAL FEED stats:', JSON.stringify(stats));
+  } finally {
+    await context.close();
+  }
+});
+
+test('work stream #1: social-activity filtering catches connection-injected posts', async () => {
+  const context = await launch();
+  try {
+    const page = await setupPage(
+      context,
+      'real-feed.html',
+      Object.assign({}, DEFAULTS_OVERRIDE, { hideSocialActivity: true })
+    );
+    const stats = await page.evaluate(() => window.__FeedSanitizer.getStats());
+    // The real capture is ~100% algorithmic injection, so enabling this should
+    // hide the bulk of the feed and attribute it to 'social-activity'.
+    expect(stats.byCategory['social-activity']).toBeGreaterThanOrEqual(5);
+  } finally {
+    await context.close();
+  }
+});
+
+test('work stream #2: muting a poster hides their posts and persists', async () => {
+  const context = await launch();
+  try {
+    const page = await setupPage(context, 'real-feed.html', DEFAULTS_OVERRIDE);
+    const result = await page.evaluate(() => {
+      const before = window.__FeedSanitizer.getStats().hidden;
+      window.__FeedSanitizer.mutePoster('Mayank Pal');
+      const s = window.__FeedSanitizer.getSettings();
+      const after = window.__FeedSanitizer.getStats();
+      return { before, muted: s.muteAuthors, authorCat: after.byCategory['author'] || 0 };
+    });
+    expect(result.muted).toContain('Mayank Pal');
+    expect(result.authorCat).toBeGreaterThanOrEqual(1);
+  } finally {
+    await context.close();
+  }
+});
+
+test('work stream #3: review log records what was hidden and why', async () => {
+  const context = await launch();
+  try {
+    const page = await setupPage(context, 'real-feed.html', DEFAULTS_OVERRIDE);
+    const log = await page.evaluate(() => window.__FeedSanitizer.getReviewLog());
+    expect(log.length).toBeGreaterThanOrEqual(1);
+    for (const entry of log) {
+      expect(entry).toHaveProperty('author');
+      expect(entry).toHaveProperty('category');
+      expect(entry).toHaveProperty('reason');
+      expect(typeof entry.reason).toBe('string');
+    }
   } finally {
     await context.close();
   }
