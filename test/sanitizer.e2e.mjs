@@ -173,6 +173,31 @@ test('work stream #1: social-activity filtering catches connection-injected post
   }
 });
 
+test('work stream #2: mute button is rendered AND visible at rest (not hover-gated)', async () => {
+  const context = await launch();
+  try {
+    // Inject content.css too, so we test the real shipped visibility.
+    const page = await context.newPage();
+    await page.goto('file://' + resolve(root, 'test/fixtures/synthetic-feed.html'));
+    await page.addStyleTag({ content: fs.readFileSync(resolve(root, 'src/content.css'), 'utf8') });
+    for (const code of srcFiles()) await page.addScriptTag({ content: code });
+    await page.evaluate((s) => {
+      window.__FeedSanitizer.setSettings(s);
+      window.__FeedSanitizer.reprocessAll();
+    }, DEFAULTS_OVERRIDE);
+
+    const btns = page.locator('.fs-mute-btn');
+    expect(await btns.count()).toBeGreaterThanOrEqual(1);
+    // The first button must be visible without any hover interaction.
+    const opacity = await btns.first().evaluate((b) => parseFloat(getComputedStyle(b).opacity));
+    expect(opacity).toBeGreaterThan(0.3);
+    await expect(btns.first()).toBeVisible();
+    await page.close();
+  } finally {
+    await context.close();
+  }
+});
+
 test('work stream #2: muting a poster hides their posts and persists', async () => {
   const context = await launch();
   try {

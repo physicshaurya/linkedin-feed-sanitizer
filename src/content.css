@@ -62,20 +62,25 @@
 
 .fs-mute-btn {
   position: absolute;
-  top: 8px;
-  right: 44px;
-  z-index: 5;
-  background: rgba(86, 104, 122, 0.12);
-  color: #56687a;
+  /* Pinned to the bottom-left of the card to avoid LinkedIn's own "•••"
+     control menu and follow button, which live top-right. */
+  bottom: 8px;
+  left: 8px;
+  z-index: 9999; /* sit above LinkedIn's own card chrome */
+  background: #0a66c2;
+  color: #fff;
   border: none;
   font-size: 11px;
-  font-weight: 600;
-  padding: 3px 9px;
+  font-weight: 700;
+  padding: 4px 10px;
   border-radius: 12px;
   cursor: pointer;
   font-family: -apple-system, system-ui, sans-serif;
-  opacity: 0;
-  transition: opacity 0.15s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  /* Always visible (not hover-gated) so it's actually discoverable, but dimmed
+     so it doesn't shout; brightens on hover. */
+  opacity: 0.55;
+  transition: opacity 0.15s, background 0.15s;
 }
 
 [data-fs-processed]:hover > .fs-mute-btn {
@@ -83,6 +88,6 @@
 }
 
 .fs-mute-btn:hover {
-  background: #0a66c2;
-  color: #fff;
+  background: #004182;
+  opacity: 1;
 }
