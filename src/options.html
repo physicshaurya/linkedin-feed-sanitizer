@@ -30,6 +30,11 @@
       </section>
 
       <section class="card">
+        <h2>Extension</h2>
+        <label class="row"><input type="checkbox" id="enabled" /> Enable Feed Sanitizer (turn off to keep every post)</label>
+      </section>
+
+      <section class="card">
         <h2>Format filters</h2>
         <label class="row"><input type="checkbox" id="hidePromoted" /> Hide promoted / sponsored posts</label>
         <label class="row"><input type="checkbox" id="hideSocialActivity" /> Hide posts surfaced only because a connection liked / commented / follows a Page</label>
@@ -37,6 +42,16 @@
         <label class="row"><input type="checkbox" id="hidePolls" /> Hide polls</label>
         <label class="row"><input type="checkbox" id="hideAiSlop" /> Hide suspected AI-slop / broetry</label>
         <label class="row"><input type="checkbox" id="showBadges" /> Show "why filtered" badges</label>
+      </section>
+
+      <section class="card">
+        <h2>Tech-only mode</h2>
+        <p class="muted">Flip from "hide the bad stuff" to "show ONLY what I want". When on, a post is kept only if it matches a topic below or comes from a trusted author — everything else is collapsed as off-topic. (No effect if both lists below are empty, so it can't blank your feed.)</p>
+        <label class="row"><input type="checkbox" id="allowOnlyMode" /> Only show posts about my topics / from people I value</label>
+        <h2 style="margin-top:14px">Topics to keep (one per line)</h2>
+        <textarea id="allowTopics" rows="6" placeholder="kubernetes&#10;system design&#10;algorithms&#10;hackathon"></textarea>
+        <h2 style="margin-top:14px">People I value (always kept)</h2>
+        <textarea id="allowAuthors" rows="4" placeholder="Trusted Author&#10;A Company I Follow"></textarea>
       </section>
 
       <section class="card">

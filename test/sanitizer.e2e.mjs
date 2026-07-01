@@ -90,10 +90,15 @@ test('synthetic feed: each category is handled correctly', async () => {
     expect((await decisionFor('post-poll')).hidden).toBe(true);
     // whitelisted keeps even though it contains "hustle"
     expect((await decisionFor('post-whitelist')).hidden).toBe(false);
+    // false-positive guards: body words must not trip format filters
+    expect((await decisionFor('post-got-promoted')).hidden).toBe(false);
+    expect((await decisionFor('post-said-suggested')).hidden).toBe(false);
+    expect((await decisionFor('post-poll-prose')).hidden).toBe(false);
 
     const stats = await page.evaluate(() => window.__FeedSanitizer.getStats());
     expect(stats.hidden).toBe(4);
-    expect(stats.kept).toBe(2);
+    // hideSocialActivity is OFF by default, so the "likes this" post is kept here.
+    expect(stats.kept).toBe(6);
 
     await page.screenshot({ path: 'test/screenshots/synthetic-feed.png', fullPage: true });
   } finally {
@@ -114,6 +119,71 @@ test('synthetic feed: collapse mode shows a "Show anyway" bar', async () => {
     const showBtns = await page.locator('.fs-show-btn').count();
     expect(showBtns).toBe(4);
     await page.screenshot({ path: 'test/screenshots/collapse-mode.png', fullPage: true });
+  } finally {
+    await context.close();
+  }
+});
+
+test('synthetic feed: showBadges renders a visible "why filtered" badge in collapse mode', async () => {
+  const context = await launch();
+  try {
+    const page = await setupPage(
+      context,
+      'synthetic-feed.html',
+      Object.assign({}, DEFAULTS_OVERRIDE, { mode: 'collapse', showBadges: true })
+    );
+    // Badges live inside the (visible) collapse bar, one per filtered post.
+    const badges = page.locator('.fs-collapsed-bar .fs-badge');
+    expect(await badges.count()).toBe(4);
+    await expect(badges.first()).toBeVisible();
+    const opacity = await badges
+      .first()
+      .evaluate((b) => parseFloat(getComputedStyle(b).opacity));
+    expect(opacity).toBeGreaterThan(0.5);
+  } finally {
+    await context.close();
+  }
+});
+
+test('synthetic feed: "Show anyway" survives a later reprocess', async () => {
+  const context = await launch();
+  try {
+    const page = await setupPage(
+      context,
+      'synthetic-feed.html',
+      Object.assign({}, DEFAULTS_OVERRIDE, { mode: 'collapse' })
+    );
+    // Reveal the keyword post, then trigger a reprocess (as a mute click would).
+    const stillRevealed = await page.evaluate(() => {
+      const card = document.querySelector('#post-keyword');
+      card.querySelector('.fs-show-btn').click();
+      window.__FeedSanitizer.reprocessAll();
+      return !card.classList.contains('fs-collapsed');
+    });
+    expect(stillRevealed).toBe(true);
+  } finally {
+    await context.close();
+  }
+});
+
+test('synthetic feed: a "{author} likes this" self-reaction is caught when social-activity is on', async () => {
+  const context = await launch();
+  try {
+    const page = await setupPage(
+      context,
+      'synthetic-feed.html',
+      Object.assign({}, DEFAULTS_OVERRIDE, { hideSocialActivity: true, mode: 'collapse' })
+    );
+    const d = await page.evaluate(() => {
+      const el = document.querySelector('#post-react-self');
+      const log = window.__FeedSanitizer.getReviewLog();
+      return {
+        collapsed: el.classList.contains('fs-collapsed'),
+        socialEntries: log.filter((e) => e.category === 'social-activity').length,
+      };
+    });
+    expect(d.collapsed).toBe(true);
+    expect(d.socialEntries).toBeGreaterThanOrEqual(1);
   } finally {
     await context.close();
   }

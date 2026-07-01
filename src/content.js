@@ -110,12 +110,27 @@
 
   // The social-context header is the small line LinkedIn injects ABOVE the
   // author ("Chandan finds this funny", "…133 other connections follow this
-  // Page"). It sits between the "Feed post" label and the author name. We grab
-  // the card's leading text up to the author name to isolate it.
+  // Page"). It sits between the "Feed post" label and the post body. We isolate
+  // it as the card's leading text up to where the post BODY begins.
+  //
+  // We cut at the body — NOT at the author name — because when the reaction is
+  // attributed to the post's own author LinkedIn renders a "View {name}'s
+  // profile" link first, so slicing at the first occurrence of the author name
+  // would chop off the "{name} likes this" reaction line and the post would
+  // wrongly survive the social-activity filter.
   function extractSocialHeader(card, author) {
     let head = (card.innerText || card.textContent || '').replace(/\s+/g, ' ').trim();
     head = head.replace(/^feed post\s*/i, '');
-    if (author) {
+    // Strip the "View {name}'s profile" affordance text that precedes the
+    // reaction line, so the reaction phrasing is left clean for classification.
+    head = head.replace(/view\b[^.]*?'s profile/gi, ' ');
+    const body = (extractText(card) || '').replace(/\s+/g, ' ').trim();
+    if (body) {
+      const probe = body.slice(0, 40).toLowerCase();
+      const bidx = probe ? head.toLowerCase().indexOf(probe) : -1;
+      if (bidx > 0) head = head.slice(0, bidx);
+    } else if (author) {
+      // No detectable body: fall back to slicing at the author name.
       const idx = head.toLowerCase().indexOf(author.toLowerCase());
       if (idx > 0) head = head.slice(0, idx);
     }
@@ -148,30 +163,47 @@
     return (card.innerText || card.textContent || '').trim();
   }
 
+  // "Promoted" / "Sponsored" appears as a STANDALONE label in the actor subline
+  // of a sponsored post — never embedded in prose. We therefore require it to be
+  // its own line, so a post body that merely says "I just got promoted" or "we
+  // sponsored a hackathon" is NOT mistaken for an ad. (Scanning the whole body
+  // — the old behaviour — defeated exactly the intent the comment claimed.)
   function detectPromoted(card) {
-    // "Promoted" appears as visible text in the actor subline of sponsored posts.
-    const txt = (card.innerText || card.textContent || '').toLowerCase();
-    // Be specific to avoid matching the word inside post bodies: it appears in
-    // the small actor description area. We accept a standalone "promoted" token.
-    return /(^|\n|\s)promoted(\s|$|·)/i.test(txt) || /\bsponsored\b/i.test(txt);
+    const lines = (card.innerText || card.textContent || '').split(/\n+/);
+    return lines.some((line) => {
+      const l = line.trim().toLowerCase();
+      if (!/\b(promoted|sponsored)\b/.test(l)) return false;
+      // It's a subline LABEL (not body prose) when the word stands essentially
+      // alone on a short line — possibly beside the "⋯" menu glyph or a "· 1st"
+      // connection-degree tag. A sentence like "I just got promoted to…" has
+      // many words and is rejected.
+      const words = l.split(/\s+/).filter((w) => /[a-z]/.test(w));
+      return words.length <= 3;
+    });
   }
 
+  // Likewise "Suggested" / "Recommended for you" / "Promoted by your network" are
+  // standalone subline labels, matched on their own line — not as a substring of
+  // body text (so "I suggested we refactor…" is not hidden). The page-follow
+  // signal is connection-activity and belongs to classifySocialActivity, not here.
   function detectSuggested(card) {
-    const txt = (card.innerText || card.textContent || '').toLowerCase();
-    return (
-      txt.includes('suggested') ||
-      txt.includes('recommended for you') ||
-      txt.includes('promoted by your network') ||
-      /\bfollows? this page\b/i.test(txt)
-    );
+    const lines = (card.innerText || card.textContent || '').split(/\n+/);
+    return lines.some((line) => {
+      const l = line.trim().toLowerCase();
+      if (l.includes('recommended for you') || l.includes('promoted by your network')) return true;
+      // Standalone "Suggested" label only — not the verb in "I suggested we…".
+      if (!/\bsuggested\b/.test(l)) return false;
+      const words = l.split(/\s+/).filter((w) => /[a-z]/.test(w));
+      return words.length <= 3;
+    });
   }
 
   function detectPoll(card) {
-    // Poll widgets expose radio options with vote semantics; anchor on text or
-    // role hints. LinkedIn polls render "votes" and a list of options.
-    const txt = (card.innerText || card.textContent || '').toLowerCase();
-    if (card.querySelector('[aria-label*="poll" i], [data-test-poll]')) return true;
-    return /\bvotes?\b/.test(txt) && /\b(poll|select your answer|cast your vote)\b/.test(txt);
+    // Rely on the STRUCTURAL poll widget only. The old prose fallback
+    // (/\bvotes?\b/ && /\b(poll|…)\b/ over body text) false-positived on any
+    // post merely discussing votes/polls (election/news commentary) when no poll
+    // widget was present.
+    return !!card.querySelector('[aria-label*="poll" i], [data-test-poll], [data-test-id*="poll" i]');
   }
 
   // ---------------------------------------------------------------------------
@@ -181,6 +213,7 @@
     card.setAttribute(PROCESSED, '1');
     if (decision.action === 'keep') {
       stats.kept++;
+      broadcastStats();
       return;
     }
     stats.hidden++;
@@ -224,6 +257,9 @@
     btn.addEventListener('click', () => {
       card.classList.remove('fs-collapsed');
       bar.remove();
+      // Remember the user's explicit choice so a later reprocess (mute click,
+      // settings change) doesn't silently re-collapse the post they just opened.
+      card.setAttribute('data-fs-revealed', '1');
     });
     bar.title = decision.reason;
     bar.appendChild(label);
@@ -233,12 +269,18 @@
 
   function addBadge(card, decision) {
     if (!settings.showBadges) return;
-    if (card.querySelector(':scope > .fs-badge')) return;
-    const badge = document.createElement('div');
+    if (card.querySelector('.fs-badge')) return;
+    // The badge only makes sense where the user can still see the card. In hide
+    // mode the whole card is display:none, so a badge would be invisible — skip
+    // it. In collapse mode we attach it to the visible collapse bar (a direct
+    // card child would be hidden by the `.fs-collapsed > *` rule).
+    const bar = card.querySelector(':scope > .fs-collapsed-bar');
+    if (!bar) return;
+    const badge = document.createElement('span');
     badge.className = 'fs-badge';
     badge.textContent = '🧹 ' + (decision.category || 'filtered');
     badge.title = decision.reason;
-    card.appendChild(badge);
+    bar.insertBefore(badge, bar.firstChild);
   }
 
   // ---------------------------------------------------------------------------
@@ -303,6 +345,9 @@
   function reprocessAll() {
     // Clear our marks + restore, then re-run (used when settings change).
     document.querySelectorAll('[' + PROCESSED + ']').forEach((card) => {
+      // Leave posts the user explicitly revealed via "Show anyway" untouched, so
+      // a settings change or mute click doesn't snap them shut again.
+      if (card.getAttribute('data-fs-revealed')) return;
       card.removeAttribute(PROCESSED);
       card.removeAttribute('data-fs-action');
       card.removeAttribute('data-fs-reason');
@@ -316,6 +361,7 @@
     stats.byCategory = {};
     reviewLog.length = 0;
     processNew();
+    broadcastStats();
   }
 
   function broadcastStats() {

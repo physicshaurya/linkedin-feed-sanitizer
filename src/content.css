@@ -45,11 +45,10 @@
   background: #004182;
 }
 
+/* The "why filtered" badge is rendered inside the (always-visible) collapse
+   bar, so it's a flow-laid inline chip, not an absolutely-positioned overlay. */
 .fs-badge {
-  position: absolute;
-  top: 8px;
-  right: 40px;
-  z-index: 5;
+  flex: none;
   background: rgba(10, 102, 194, 0.9);
   color: #fff;
   font-size: 11px;
@@ -57,7 +56,6 @@
   padding: 2px 8px;
   border-radius: 10px;
   font-family: -apple-system, system-ui, sans-serif;
-  pointer-events: none;
 }
 
 .fs-mute-btn {

@@ -12,6 +12,7 @@
   const arrToLines = (a) => (a || []).join('\n');
 
   function render() {
+    $('enabled').checked = settings.enabled !== false;
     $('muteKeywords').value = arrToLines(settings.muteKeywords);
     $('whitelistKeywords').value = arrToLines(settings.whitelistKeywords);
     $('muteAuthors').value = arrToLines(settings.muteAuthors);
@@ -21,12 +22,16 @@
     $('hidePolls').checked = !!settings.hidePolls;
     $('hideAiSlop').checked = !!settings.hideAiSlop;
     $('showBadges').checked = !!settings.showBadges;
+    $('allowOnlyMode').checked = !!settings.allowOnlyMode;
+    $('allowTopics').value = arrToLines(settings.allowTopics);
+    $('allowAuthors').value = arrToLines(settings.allowAuthors);
     $('aiSlopThreshold').value = settings.aiSlopThreshold || 4;
     $('aiSlopThresholdVal').textContent = settings.aiSlopThreshold || 4;
     $('mode').value = settings.mode || 'hide';
   }
 
   function collect() {
+    settings.enabled = $('enabled').checked;
     settings.muteKeywords = linesToArr($('muteKeywords').value);
     settings.whitelistKeywords = linesToArr($('whitelistKeywords').value);
     settings.muteAuthors = linesToArr($('muteAuthors').value);
@@ -36,6 +41,9 @@
     settings.hidePolls = $('hidePolls').checked;
     settings.hideAiSlop = $('hideAiSlop').checked;
     settings.showBadges = $('showBadges').checked;
+    settings.allowOnlyMode = $('allowOnlyMode').checked;
+    settings.allowTopics = linesToArr($('allowTopics').value);
+    settings.allowAuthors = linesToArr($('allowAuthors').value);
     settings.aiSlopThreshold = parseInt($('aiSlopThreshold').value, 10);
     settings.mode = $('mode').value;
   }

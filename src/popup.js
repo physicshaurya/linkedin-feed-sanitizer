@@ -10,6 +10,7 @@
     hideSuggested: document.getElementById('hideSuggested'),
     hidePolls: document.getElementById('hidePolls'),
     hideAiSlop: document.getElementById('hideAiSlop'),
+    allowOnlyMode: document.getElementById('allowOnlyMode'),
     mode: document.getElementById('mode'),
     quickMute: document.getElementById('quick-mute'),
     addMute: document.getElementById('add-mute'),
@@ -25,6 +26,7 @@
     els.hideSuggested.checked = !!settings.hideSuggested;
     els.hidePolls.checked = !!settings.hidePolls;
     els.hideAiSlop.checked = !!settings.hideAiSlop;
+    els.allowOnlyMode.checked = !!settings.allowOnlyMode;
     els.mode.value = settings.mode || 'hide';
   }
 
@@ -45,6 +47,7 @@
   bindToggle(els.hideSuggested, 'hideSuggested');
   bindToggle(els.hidePolls, 'hidePolls');
   bindToggle(els.hideAiSlop, 'hideAiSlop');
+  bindToggle(els.allowOnlyMode, 'allowOnlyMode');
 
   els.mode.addEventListener('change', () => {
     settings.mode = els.mode.value;
@@ -108,6 +111,15 @@
     logEl.hidden = !showing;
     toggleLog.textContent = showing ? 'Hide what was hidden ▴' : 'Show what was hidden ▾';
   });
+
+  // Keep stats + the review log live while the popup is open. The content
+  // script broadcasts {type:'fs-stats'} as it processes posts on scroll; we
+  // re-pull via refreshStats (the broadcast payload omits the review log).
+  if (chrome.runtime && chrome.runtime.onMessage) {
+    chrome.runtime.onMessage.addListener((msg) => {
+      if (msg && msg.type === 'fs-stats') refreshStats();
+    });
+  }
 
   chrome.storage.local.get('settings', (res) => {
     if (res && res.settings) settings = Object.assign({}, DEFAULTS, res.settings);

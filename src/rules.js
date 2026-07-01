@@ -46,6 +46,61 @@ const DEFAULT_SETTINGS = {
   // AI-slop sensitivity. A post is flagged when its broetry score >= threshold.
   aiSlopThreshold: 4,
 
+  // Allow-only ("tech-only") mode. When ON, a post that survives the block rules
+  // above is KEPT only if it's from a trusted author (allowAuthors) or matches a
+  // topic in allowTopics; otherwise it's collapsed as 'off-topic'. This flips the
+  // extension from a block-list ("hide the bad") to an allow-list ("show only
+  // what I want"). OFF by default — and a no-op if both allow-lists are empty, so
+  // it can never silently empty the feed.
+  allowOnlyMode: false,
+  allowAuthors: [], // "people I value" — kept regardless of topic
+  // Topics worth keeping. Broad on purpose: erring toward keeping a borderline
+  // post is the safe failure direction. Tune to taste in Settings.
+  allowTopics: [
+    'algorithm',
+    'algorithms',
+    'kubernetes',
+    'k8s',
+    'system design',
+    'distributed systems',
+    'database',
+    'databases',
+    'backend',
+    'frontend',
+    'devops',
+    'infrastructure',
+    'cloud',
+    'aws',
+    'gcp',
+    'azure',
+    'machine learning',
+    'ml',
+    'ai',
+    'llm',
+    'programming',
+    'software',
+    'engineering',
+    'developer',
+    'open source',
+    'open-source',
+    'security',
+    'performance',
+    'latency',
+    'scalability',
+    'api',
+    'microservices',
+    'hackathon',
+    'hackathons',
+    'kernel',
+    'compiler',
+    'rust',
+    'golang',
+    'python',
+    'typescript',
+    'react',
+    'linux',
+  ],
+
   // Behaviour
   mode: 'hide', // 'hide' = remove from layout, 'collapse' = show a thin placeholder
   showBadges: true, // annotate why a post was acted on (useful while tuning)

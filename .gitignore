@@ -1,5 +1,5 @@
 node_modules/
-test/screenshots/*.png
+test/screenshots/
 test-results/
 playwright-report/
 .DS_Store

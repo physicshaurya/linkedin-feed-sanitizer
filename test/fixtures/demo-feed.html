@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>LinkedIn</title>
+    <style>
+      :root { --li: #0a66c2; --ink: #1d2226; --muted: #56687a; --line: #e6e9ec; --bg: #f4f2ee; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; background: var(--bg); color: var(--ink);
+        font-family: -apple-system, system-ui, 'Segoe UI', Roboto, sans-serif;
+      }
+      .topbar {
+        height: 52px; background: #fff; border-bottom: 1px solid var(--line);
+        display: flex; align-items: center; gap: 10px; padding: 0 24px; position: sticky; top: 0; z-index: 100;
+      }
+      .logo { width: 34px; height: 34px; background: var(--li); color: #fff; font-weight: 800;
+        border-radius: 6px; display: grid; place-items: center; font-size: 20px; }
+      .searchbar { flex: 1; max-width: 280px; height: 34px; background: #edf3f8; border-radius: 6px; }
+      .feed { max-width: 560px; margin: 24px auto 80px; display: flex; flex-direction: column; gap: 16px; }
+      .post {
+        background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px;
+        box-shadow: 0 1px 2px rgba(0,0,0,.04);
+      }
+      .ctx { color: var(--muted); font-size: 13px; padding-bottom: 10px; margin-bottom: 10px;
+        border-bottom: 1px solid var(--line); }
+      .head { display: flex; align-items: center; gap: 10px; }
+      .avatar { width: 46px; height: 46px; border-radius: 50%; flex: none;
+        background: linear-gradient(135deg, #0a66c2, #63b3ed); }
+      .who { flex: 1; }
+      .name { font-weight: 700; font-size: 15px; }
+      .sub { color: var(--muted); font-size: 12px; }
+      .menu { color: var(--muted); font-size: 22px; line-height: 1; background: none; border: none; cursor: pointer; padding: 4px 8px; }
+      .body { font-size: 14px; line-height: 1.5; margin: 12px 0 4px; white-space: pre-line; }
+      .promoted-tag { color: var(--muted); font-size: 12px; }
+      .actions { display: flex; gap: 24px; color: var(--muted); font-size: 13px; font-weight: 600;
+        border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
+    </style>
+  </head>
+  <body>
+    <div class="topbar">
+      <div class="logo">in</div>
+      <div class="searchbar"></div>
+    </div>
+
+    <main role="main">
+      <div class="feed" data-testid="mainFeed">
+
+        <!-- GOOD: clean technical post (kept) -->
+        <div class="post">
+          <div class="head">
+            <div class="avatar"></div>
+            <div class="who"><div class="name">Jane Okafor</div><div class="sub">Staff Engineer · 2h</div></div>
+            <button class="menu" aria-label="Open control menu for post by Jane Okafor">⋯</button>
+          </div>
+          <div class="body">We cut p99 latency 38% by moving our scheduler to a sharded token bucket. Full write-up with flamegraphs and the clock-skew gotcha is in the comments.</div>
+          <div class="actions"><span>Like</span><span>Comment</span><span>Repost</span></div>
+        </div>
+
+        <!-- NOISE: promoted -->
+        <div class="post">
+          <div class="head">
+            <div class="avatar"></div>
+            <div class="who"><div class="name">AcmeCloud</div><div class="promoted-tag">Promoted</div></div>
+            <button class="menu" aria-label="Open control menu for post by AcmeCloud">⋯</button>
+          </div>
+          <div class="body">Scale your infra effortlessly with AcmeCloud. Start your free trial today and 10x your deploys. 🚀</div>
+          <div class="actions"><span>Like</span><span>Comment</span><span>Repost</span></div>
+        </div>
+
+        <!-- NOISE: "supports this" reaction injection -->
+        <div class="post">
+          <div class="ctx"><a aria-label="View Kritika Jha's profile">Kritika Jha</a> supports this</div>
+          <div class="head">
+            <div class="avatar"></div>
+            <div class="who"><div class="name">Growth Mindset Daily</div><div class="sub">Creator · 5h</div></div>
+            <button class="menu" aria-label="Open control menu for post by Growth Mindset Daily">⋯</button>
+          </div>
+          <div class="body">A generic motivational quote you never asked to see.</div>
+          <div class="actions"><span>Like</span><span>Comment</span><span>Repost</span></div>
+        </div>
+
+        <!-- NOISE: AI broetry -->
+        <div class="post">
+          <div class="head">
+            <div class="avatar"></div>
+            <div class="who"><div class="name">Thought Leader</div><div class="sub">Influencer · 6h</div></div>
+            <button class="menu" aria-label="Open control menu for post by Thought Leader">⋯</button>
+          </div>
+          <div class="body">I got rejected 47 times.
+It broke me.
+But here's what I learned.
+🚀 Persistence.
+🔥 Focus.
+💯 Belief.
+Read that again.
+Unpopular opinion: most people quit too early.
+Agree?</div>
+          <div class="actions"><span>Like</span><span>Comment</span><span>Repost</span></div>
+        </div>
+
+        <!-- GOOD: hiring post (whitelisted topic) -->
+        <div class="post">
+          <div class="head">
+            <div class="avatar"></div>
+            <div class="who"><div class="name">Priya Nair</div><div class="sub">Eng Manager · 8h</div></div>
+            <button class="menu" aria-label="Open control menu for post by Priya Nair">⋯</button>
+          </div>
+          <div class="body">We're hiring two senior backend engineers for our platform team (remote, EU). We work on Kubernetes autoscaling and system design that actually ships. DM me.</div>
+          <div class="actions"><span>Like</span><span>Comment</span><span>Repost</span></div>
+        </div>
+
+        <!-- NOISE: keyword (hustle/grind) -->
+        <div class="post">
+          <div class="head">
+            <div class="avatar"></div>
+            <div class="who"><div class="name">Rise & Grind Coach</div><div class="sub">· 9h</div></div>
+            <button class="menu" aria-label="Open control menu for post by Rise & Grind Coach">⋯</button>
+          </div>
+          <div class="body">Rise and grind! Time to hustle harder than everyone else. No excuses. Who else is up at 5am?</div>
+          <div class="actions"><span>Like</span><span>Comment</span><span>Repost</span></div>
+        </div>
+
+        <!-- GOOD: clean post (kept) -->
+        <div class="post">
+          <div class="head">
+            <div class="avatar"></div>
+            <div class="who"><div class="name">Marcus Reed</div><div class="sub">SRE · 11h</div></div>
+            <button class="menu" aria-label="Open control menu for post by Marcus Reed">⋯</button>
+          </div>
+          <div class="body">Post-mortem from last week's incident: a retry storm amplified a 200ms blip into a 20-minute outage. Three concrete fixes and the dashboards we added, thread below.</div>
+          <div class="actions"><span>Like</span><span>Comment</span><span>Repost</span></div>
+        </div>
+
+      </div>
+    </main>
+  </body>
+</html>

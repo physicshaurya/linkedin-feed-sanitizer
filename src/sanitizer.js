@@ -43,7 +43,13 @@
     // "grind" matching "grinder" unexpectedly is acceptable, but "10x" has no
     // \b on the left, so fall back to substring for tokens with symbols.
     if (/^[a-z0-9]+$/.test(k)) {
-      const re = new RegExp('\\b' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i');
+      // Keep the LEADING word boundary (so "grind" never matches "grinder"),
+      // but allow a trailing English inflection (plural / verb form) so that
+      // "relationship" also catches the far-more-common "relationships" and
+      // "situationship" catches "situationships". "er"-style derivations are
+      // deliberately NOT in the suffix set, so "grind" still won't hit "grinder".
+      const esc = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const re = new RegExp('\\b' + esc + '(?:s|es|ies|ing|ed)?\\b', 'i');
       return re.test(t);
     }
     return t.includes(k);
@@ -78,7 +84,10 @@
       const shortLines = lines.filter((l) => l.length > 0 && l.split(/\s+/).length <= 6);
       const shortRatio = shortLines.length / lines.length;
       if (shortRatio >= 0.5) {
-        score += 2;
+        // Worth only +1: short lines alone (a conference recap, a list of
+        // takeaways) are not broetry. Genuine broetry corroborates this with
+        // emoji bullets / bait phrasing / hashtags, so it still adds up.
+        score += 1;
         details.push('many short one-line sentences');
       }
       if (lines.length >= 8 && shortRatio >= 0.4) {
@@ -101,8 +110,14 @@
     // Emoji bullets at the start of lines.
     const emojiBulletLines = lines.filter((l) => BULLET_EMOJI.some((e) => l.startsWith(e)));
     if (emojiBulletLines.length >= 2) {
-      score += 2;
+      // Worth only +1: a short emoji checklist ("✅ VSCode / ✅ Docker / ✅ k8s")
+      // is a legit format. A longer emoji-bullet wall scores extra below.
+      score += 1;
       details.push('emoji bullet list');
+    }
+    if (emojiBulletLines.length >= 4) {
+      score += 1;
+      details.push('long emoji bullet wall');
     }
 
     // Bait phrases.
@@ -150,8 +165,10 @@
     if (!h) return null;
     // "N connections follow this Page" / "follows this page" -> page-follow bait
     if (/\bfollows? this page\b/.test(h)) return 'connection follows this Page';
-    // reaction injections
-    if (/\b(likes?|loves?|celebrates?|finds? this (funny|insightful|inspiring))\s+this\b/.test(h))
+    // reaction injections. LinkedIn's reaction verbs: like, celebrate, support,
+    // love, (finds this) insightful, (finds this) funny — plus the generic
+    // "reacted to this". Keep this list in sync with LinkedIn's reaction set.
+    if (/\b(likes?|loves?|celebrates?|supports?|reacted to)\s+this\b/.test(h))
       return 'surfaced via a connection’s reaction';
     if (/\bfinds? this\b/.test(h)) return 'surfaced via a connection’s reaction';
     // comment injections
@@ -233,6 +250,34 @@
           reason: 'AI-slop score ' + score + ' (' + details.join('; ') + ')',
           category: 'ai-slop',
           score,
+        };
+      }
+    }
+
+    // 9. Allow-only ("tech-only") gate. Reached only for posts the block rules
+    // above would otherwise KEEP. Flips the model from block-list to allow-list:
+    // a post survives ONLY if it's from a trusted author ("people I value") or
+    // matches a topic the user cares about (e.g. tech). Everything else is
+    // collapsed as off-topic.
+    //
+    // Safety: if the mode is on but BOTH allow-lists are empty, it's a no-op —
+    // otherwise it would collapse the entire feed, which reads as "broken".
+    if (s.allowOnlyMode) {
+      const topics = s.allowTopics || [];
+      const authors = s.allowAuthors || [];
+      if (topics.length || authors.length) {
+        const trusted = matchedAuthor(post.author, authors);
+        if (trusted) {
+          return { action: 'keep', reason: 'trusted author: ' + trusted, allowAuthor: trusted };
+        }
+        const onTopic = matchedKeywords(text, topics);
+        if (onTopic.length) {
+          return { action: 'keep', reason: 'on-topic: ' + onTopic.join(', '), allowTopics: onTopic };
+        }
+        return {
+          action: s.mode || 'hide',
+          reason: 'off-topic — not a followed topic and not a trusted author',
+          category: 'off-topic',
         };
       }
     }

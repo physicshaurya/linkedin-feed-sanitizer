@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Feed Sanitizer for LinkedIn",
-  "version": "0.1.0",
-  "description": "Clean up your LinkedIn feed: mute keywords, hide promoted/suggested posts, collapse AI-slop \"broetry\", and prioritise topics you actually care about. Local-only, no data leaves your browser.",
+  "version": "1.0.0",
+  "description": "Clean up your LinkedIn feed: hide ads, AI broetry & bait, mute keywords, or show ONLY the topics/people you value. 100% local.",
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",

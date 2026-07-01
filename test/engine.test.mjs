@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 
 const { DEFAULT_SETTINGS } = require('../src/rules.js');
-const { evaluatePost, broetryScore, classifySocialActivity, matchedAuthor } =
+const { evaluatePost, broetryScore, classifySocialActivity, matchedAuthor, containsKeyword } =
   require('../src/sanitizer.js');
 
 const S = (over = {}) => Object.assign({}, DEFAULT_SETTINGS, over);
@@ -84,6 +84,12 @@ test('classifies social-activity headers from the real feed', () => {
   assert.ok(
     classifySocialActivity('Ayushi and 133 other connections follow this Page')
   );
+  // Full LinkedIn reaction set must be covered (regression: "supports this").
+  assert.ok(classifySocialActivity('Kritika Jha supports this'));
+  assert.ok(classifySocialActivity('Someone loves this'));
+  assert.ok(classifySocialActivity('Someone celebrates this'));
+  assert.ok(classifySocialActivity('Someone finds this insightful'));
+  assert.ok(classifySocialActivity('Someone reacted to this'));
   // A first-party post (no injected social context) must NOT be flagged.
   assert.equal(classifySocialActivity(''), null);
   assert.equal(classifySocialActivity('• 2nd'), null);
@@ -131,4 +137,84 @@ test('respects global disable', () => {
 test('collapse mode yields collapse action', () => {
   const d = evaluatePost({ author: 'A', text: 'hustle grind', isPromoted: true }, S({ mode: 'collapse' }));
   assert.equal(d.action, 'collapse');
+});
+
+// --- Regression: a single broetry signal must not trip an aggressive threshold ---
+test('does not collapse ordinary short-line posts at the aggressive threshold 2', () => {
+  const kubecon = [
+    'Great week at KubeCon!',
+    'Met so many people.',
+    'Learned a ton.',
+    'Talks were amazing.',
+    'Food was good too.',
+    'Cannot wait for next year.',
+  ].join('\n');
+  assert.ok(broetryScore(kubecon).score < 2, 'short-line recap should score < 2');
+  assert.equal(evaluatePost({ author: 'A', text: kubecon }, S({ aiSlopThreshold: 2 })).action, 'keep');
+
+  const checklist = ['✅ VSCode', '✅ Docker', '✅ k8s'].join('\n');
+  assert.ok(broetryScore(checklist).score < 2, 'short emoji checklist should score < 2');
+  assert.equal(evaluatePost({ author: 'A', text: checklist }, S({ aiSlopThreshold: 2 })).action, 'keep');
+});
+
+test('genuine broetry still reaches the default threshold', () => {
+  const broetry = [
+    'I failed my first startup.',
+    'It hurt.',
+    'But here is what I learned.',
+    'Read that again.',
+    '🚀 Resilience.',
+    '🔥 Focus.',
+    '💯 Grit.',
+    'Unpopular opinion: never give up.',
+  ].join('\n');
+  assert.ok(broetryScore(broetry).score >= DEFAULT_SETTINGS.aiSlopThreshold);
+});
+
+// --- Tech-only (allow-only) mode ---
+test('tech-only mode keeps on-topic posts and collapses off-topic ones', () => {
+  const on = S({ allowOnlyMode: true, mode: 'collapse' });
+  // on-topic (matches a default allowTopic) -> keep
+  assert.equal(
+    evaluatePost({ author: 'X', text: 'Deep dive into Kubernetes autoscaling internals.' }, on).action,
+    'keep'
+  );
+  // off-topic clean post -> collapsed as off-topic
+  const d = evaluatePost({ author: 'X', text: 'My cousin got married this weekend, so happy!' }, on);
+  assert.equal(d.action, 'collapse');
+  assert.equal(d.category, 'off-topic');
+});
+
+test('tech-only mode keeps posts from trusted authors regardless of topic', () => {
+  const d = evaluatePost(
+    { author: 'Linus Torvalds', text: 'A totally off-topic personal update.' },
+    S({ allowOnlyMode: true, allowAuthors: ['Linus Torvalds'], allowTopics: ['kubernetes'] })
+  );
+  assert.equal(d.action, 'keep');
+  assert.ok(/trusted author/.test(d.reason));
+});
+
+test('tech-only mode still lets block rules win first (an on-topic AD is still hidden)', () => {
+  const d = evaluatePost(
+    { author: 'AdCo', text: 'Our Kubernetes platform is amazing', isPromoted: true },
+    S({ allowOnlyMode: true })
+  );
+  assert.equal(d.category, 'promoted'); // not kept just because it says "kubernetes"
+});
+
+test('tech-only mode is a no-op when both allow-lists are empty (never blanks the feed)', () => {
+  const d = evaluatePost(
+    { author: 'X', text: 'Some random off-topic post.' },
+    S({ allowOnlyMode: true, allowTopics: [], allowAuthors: [] })
+  );
+  assert.equal(d.action, 'keep');
+});
+
+// --- Regression: keyword matching tolerates common plural / verb inflections ---
+test('keyword matches common inflections but not unrelated derivations', () => {
+  assert.equal(containsKeyword('healthy relationships matter', 'relationship'), true);
+  assert.equal(containsKeyword('modern situationships', 'situationship'), true);
+  assert.equal(containsKeyword('rise and grind', 'grind'), true);
+  // must NOT over-match an unrelated word that merely starts with the keyword
+  assert.equal(containsKeyword('a coffee grinder', 'grind'), false);
 });

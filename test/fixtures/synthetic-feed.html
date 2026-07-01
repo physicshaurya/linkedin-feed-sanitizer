@@ -63,6 +63,42 @@
             design for rate limiters, with trade-offs and failure modes.
           </div>
         </div>
+
+        <!-- 7. Body says "promoted"/"sponsored" but it's a genuine post -> keep -->
+        <div class="post" id="post-got-promoted">
+          <button aria-label="Open control menu for post by Proud Engineer">⋯</button>
+          <div data-testid="expandable-text-box">
+            I just got promoted to Senior Engineer! Also our team sponsored a
+            local hackathon this weekend — so proud of everyone involved.
+          </div>
+        </div>
+
+        <!-- 8. Body uses the verb "suggested" -> keep (not a Suggested injection) -->
+        <div class="post" id="post-said-suggested">
+          <button aria-label="Open control menu for post by Code Reviewer">⋯</button>
+          <div data-testid="expandable-text-box">
+            I suggested we refactor the auth layer and the suggested fix worked.
+          </div>
+        </div>
+
+        <!-- 9. Prose mentioning votes + poll, but NO poll widget -> keep -->
+        <div class="post" id="post-poll-prose">
+          <button aria-label="Open control menu for post by News Commentator">⋯</button>
+          <div data-testid="expandable-text-box">
+            This poll shows 2 million votes were cast in the election. Fascinating
+            turnout numbers worth discussing.
+          </div>
+        </div>
+
+        <!-- 10. "X likes this" where the reactor IS the post author. The leading
+             "View {name}'s profile" link used to make extractSocialHeader chop
+             off the reaction line. With hideSocialActivity ON -> social-activity. -->
+        <div class="post" id="post-react-self">
+          <a aria-label="View Prabhat Mishra's profile">View Prabhat Mishra's profile</a>
+          <span>Prabhat Mishra likes this</span>
+          <button aria-label="Open control menu for post by Prabhat Mishra">⋯</button>
+          <div data-testid="expandable-text-box">A generic motivational update.</div>
+        </div>
       </div>
     </main>
   </body>
